@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+touchscreen-site.zip
+assets/videos/*.mp4

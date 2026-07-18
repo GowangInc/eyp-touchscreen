@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EYP Touchscreen TV Board — EtonHouse Coding Camp</title>
+<link rel="stylesheet" href="style.css?v=16">
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="app-container">
+
+  <!-- ===================================
+       TAB NAVIGATION (TOP STRIP)
+       =================================== -->
+  <header class="activity-header" id="activity-header">
+  <button class="activity-menu-toggle" id="activity-menu-toggle" aria-expanded="false" aria-controls="activity-tabs" onclick="toggleActivityMenu()">☰ <span id="activity-menu-label">Sing &amp; Play</span></button>
+  <nav class="tab-bar" id="activity-tabs" role="tablist" aria-label="Choose an activity">
+    <button class="tab-btn" data-tab="animals" onclick="switchTab('animals')">🐱 <span>Animals</span></button>
+    <button class="tab-btn" data-tab="train" onclick="switchTab('train')">🧩 <span>Patterns</span></button>
+    <button class="tab-btn" data-tab="order" onclick="switchTab('order')">📋 <span>Order</span></button>
+    <button class="tab-btn" data-tab="colorlab" onclick="switchTab('colorlab')">🎨 <span>Color Lab</span></button>
+    <button class="tab-btn" data-tab="stars" onclick="switchTab('stars')">⭐ <span>Stars</span></button>
+    <button class="tab-btn" data-tab="music" onclick="switchTab('music')">🎵 <span>Band</span></button>
+    <button class="tab-btn" data-tab="balloons" onclick="switchTab('balloons')">🎈 <span>Balloons</span></button>
+    <button class="tab-btn" data-tab="piano" onclick="switchTab('piano')">🎹 <span>Piano</span></button>
+    <button class="tab-btn" data-tab="memory" onclick="switchTab('memory')">🧠 <span>Memory</span></button>
+    <button class="tab-btn active" data-tab="sing" onclick="switchTab('sing')">🎤 <span>Sing &amp; Play</span></button>
+    <button class="tab-btn" data-tab="musicgames" onclick="switchTab('musicgames')">🎮 <span>Music Games</span></button>
+    <button class="tab-btn" data-tab="beats" onclick="switchTab('beats')">🎚️ <span>Beat Builder</span></button>
+    <button class="tab-btn" data-tab="actions" onclick="switchTab('actions')">🎲 <span>Action Dice</span></button>
+    <button class="tab-btn" data-tab="videoband" onclick="switchTab('videoband')">🎬 <span>Sing &amp; Watch</span></button>
+  </nav>
+  </header>
+  <div class="sr-only" id="activity-status" aria-live="polite"></div>
+
+  <!-- ===================================
+       DISPLAY AREA (MIDDLE 72vh)
+       =================================== -->
+  <div class="display-area">
+
+    <!-- Active Tab 1: Virtual Robot Grid -->
+    <div id="view-robot" class="tab-view archived" aria-hidden="true">
+      <div class="race-scoreboard" id="race-scoreboard">
+        <div class="score-text" id="score-text">🔵 0 pts | Maze 1 | Rotation 1 | 0 pts 🔴</div>
+        <div class="timer-pill" id="top-timer">⏱ 60</div>
+      </div>
+      <div class="race-layout">
+        <div class="team-grid-wrapper team1">
+          <div class="team-label">🔵 TEAM 1</div>
+          <div class="grid-container" id="grid-team1"></div>
+        </div>
+        <div class="race-vs">VS</div>
+        <div class="team-grid-wrapper team2">
+          <div class="team-label">🔴 TEAM 2</div>
+          <div class="grid-container" id="grid-team2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Tab 2: Animal Soundboard -->
+    <div id="view-animals" class="tab-view">
+      <div class="animals-display" id="animal-box">
+        <h2 id="animal-if-text">Tap an Animal!</h2>
+        <div class="animal-giant-emoji" id="animal-giant-emoji">👋</div>
+        <h3 id="animal-then-text">Everyone moves together!</h3>
+        <p id="animal-team-text" style="font-size:1.2rem;font-weight:900;color:#7f8c8d;margin-top:10px;">Pick one below.</p>
+      </div>
+    </div>
+
+    <!-- Active Tab 3: Two-Team Pattern Race -->
+    <div id="view-train" class="tab-view">
+      <div class="chorus-banner" style="background:#fff;border-color:#9b59b6;color:#4a235a;font-size:1.5rem;gap:15px;flex-wrap:wrap;padding:12px 24px;max-width:850px;box-shadow:0 6px 12px rgba(0,0,0,0.1);">
+        <span style="font-size:1.8rem;font-weight:1000;">🧩 COPY →</span>
+        <span id="pattern-seed-big" style="font-size:3.5rem;letter-spacing:10px;line-height:1;"></span>
+        <span style="font-size:1.2rem;color:#7f8c8d;font-weight:bold;" id="pattern-level-label">Level 1</span>
+      </div>
+      <div class="chorus-banner" style="background:#f8f9fa;border-color:#bdc3c7;color:#333;font-size:1.3rem;gap:8px;padding:8px 16px;max-width:850px;" id="pattern-target-banner">
+        <span style="font-weight:bold;">Fill:</span>
+        <span id="pattern-target-guide" style="font-size:1.5rem;letter-spacing:4px;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;"></span>
+      </div>
+      <div class="race-layout" style="flex:1;align-items:center;justify-content:center;display:flex;gap:25px;width:100%;max-width:960px;">
+        <div class="team-grid-wrapper team1" style="border-color:#3498db;padding:12px;height:auto;min-height:auto;flex:1;">
+          <div class="team-label">🔵 TEAM 1</div>
+          <div id="pattern-board-1" style="display:grid;gap:10px;width:100%;"></div>
+        </div>
+        <div class="race-vs">VS</div>
+        <div class="team-grid-wrapper team2" style="border-color:#e74c3c;padding:12px;height:auto;min-height:auto;flex:1;">
+          <div class="team-label">🔴 TEAM 2</div>
+          <div id="pattern-board-2" style="display:grid;gap:10px;width:100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Tab 4: Two-Team Card Order Race -->
+    <div id="view-order" class="tab-view">
+      <div class="chorus-banner" style="background:#e8f4fd;border-color:#3498db;color:#1b4f72;font-size:1.6rem;padding:12px 24px;max-width:850px;box-shadow:0 6px 12px rgba(0,0,0,0.1);">
+        <span>📋</span> <span id="order-task-label" style="font-weight:bold;">Make the order!</span>
+      </div>
+      <div class="race-layout" style="flex:1;align-items:center;justify-content:center;display:flex;gap:25px;width:100%;max-width:960px;">
+        <div class="team-grid-wrapper team1" style="border-color:#3498db;padding:12px;height:auto;min-height:auto;flex:1;">
+          <div class="team-label">🔵 TEAM 1</div>
+          <div id="order-cards-1" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px;"></div>
+        </div>
+        <div class="race-vs">VS</div>
+        <div class="team-grid-wrapper team2" style="border-color:#e74c3c;padding:12px;height:auto;min-height:auto;flex:1;">
+          <div class="team-label">🔴 TEAM 2</div>
+          <div id="order-cards-2" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Tab 5: Whole-Class Color Lab -->
+    <div id="view-colorlab" class="tab-view">
+      <div class="mini-stage color-lab-stage">
+        <h2 class="mini-title">🎨 Color Lab</h2>
+        <div class="mini-choice-row" id="colorlab-selection">
+          <div class="mix-pot empty">1</div>
+          <div class="mix-pot empty">2</div>
+        </div>
+        <div class="mini-equation" id="colorlab-equation">Choose two colors, then tap MIX!</div>
+        <div class="mini-result" id="colorlab-result">What color will we make?</div>
+      </div>
+    </div>
+
+    <!-- Active Tab 6: Whole-Class Star Counter -->
+    <div id="view-stars" class="tab-view">
+      <h2 class="star-count-outside" id="star-count-text">⭐ 0</h2>
+      <div class="mini-stage night-sky" id="star-sky">
+        <div class="mini-result star-banner" id="star-banner">Add stars and count together!</div>
+      </div>
+    </div>
+
+    <!-- Active Tab 7: Whole-Class Weather Maker -->
+    <div id="view-weather" class="tab-view archived" aria-hidden="true">
+      <div class="mini-stage weather-stage" id="weather-stage">
+        <div class="weather-effects" id="weather-effects"></div>
+        <h2 class="mini-title" id="weather-label">Current weather: Sunny</h2>
+      </div>
+    </div>
+
+    <!-- Active Tab 8: Whole-Class Music Band -->
+    <div id="view-music" class="tab-view">
+      <div class="mini-stage instrument-stage">
+        <div class="instrument-emoji" id="instrument-emoji">🎵</div>
+        <h2 class="mini-title" id="instrument-name">Tap an instrument!</h2>
+      </div>
+    </div>
+    
+    <!-- Active Tab 9: Whole-Class Vehicles Soundboard -->
+    <div id="view-vehicles" class="tab-view archived" aria-hidden="true">
+      <div class="animals-display" id="vehicle-box" style="border-color:#3498db;">
+        <h2 id="vehicle-if-text">Tap a Vehicle!</h2>
+        <div class="animal-giant-emoji" id="vehicle-giant-emoji">👋</div>
+        <h3 id="vehicle-then-text">Everyone moves together!</h3>
+        <p id="vehicle-team-text" style="font-size:1.2rem;font-weight:900;color:#7f8c8d;margin-top:10px;">Pick one below.</p>
+      </div>
+    </div>
+
+    <!-- Active Tab 10: Whole-Class Balloon Popper -->
+    <div id="view-balloons" class="tab-view">
+      <h2 class="star-count-outside" id="balloon-count-text">🎈 0</h2>
+      <div class="mini-stage night-sky" id="balloon-sky" style="background:linear-gradient(to bottom, #74b9ff, #a29bfe);border-color:#6c5ce7;">
+        <div class="mini-result star-banner" id="balloon-banner">Add balloons and pop them!</div>
+      </div>
+    </div>
+
+    <!-- Active Tab 11: Piano Keyboard -->
+    <div id="view-piano" class="tab-view">
+      <div class="piano-voice-strip" id="piano-voice-selector"></div>
+      <div class="piano-stage">
+        <div class="piano-notation" id="piano-notation">Choose a song below or tap the keys!</div>
+        <div class="piano-keyboard" id="piano-keyboard"></div>
+      </div>
+    </div>
+
+    <!-- Active Tab 12: Music Memory -->
+    <div id="view-memory" class="tab-view">
+      <div class="memory-stage" id="memory-stage"></div>
+    </div>
+
+    <!-- Active Tab 13: Whole-class sing-along -->
+    <div id="view-sing" class="tab-view active">
+      <section class="sing-stage" aria-labelledby="sing-song-title">
+        <div class="sing-topline">
+          <span class="sing-kicker">MUSIC TIME</span>
+          <span class="sing-tempo" id="sing-tempo-label">♩ 100</span>
+        </div>
+        <h2 id="sing-song-title">Twinkle, Twinkle, Little Star</h2>
+        <p class="sing-prompt" id="sing-prompt">Choose a song below, then press START SONG and sing together!</p>
+        <div class="sing-character" id="sing-character" aria-live="polite"></div>
+        <div class="sing-lyrics" id="sing-lyrics" aria-live="polite"></div>
+        <div class="sing-beat-row" id="sing-beats" aria-label="Beat counter"></div>
+        <div class="sing-video-wrap" id="sing-video-wrap" hidden>
+          <video id="sing-vocal-video" controls playsinline preload="metadata" aria-label="Local vocal song video"></video>
+          <iframe id="sing-youtube-video" title="Vocal song video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
+          <button class="sing-video-close" onclick="showSingGuide()">✕ CLOSE VIDEO</button>
+        </div>
+        <p class="sing-instrument-prompt">Tap an instrument to join the band!</p>
+        <div class="sing-instruments" aria-label="Instruments">
+          <button class="sing-instrument drum" onclick="singInstrument('drum')" aria-label="Play drum">🥁<span>DRUM</span></button>
+          <button class="sing-instrument bell" onclick="singInstrument('bell')" aria-label="Play bell">🔔<span>BELL</span></button>
+          <button class="sing-instrument shaker" onclick="singInstrument('shaker')" aria-label="Play shaker">🪇<span>SHAKER</span></button>
+          <button class="sing-instrument trumpet" onclick="singInstrument('trumpet')" aria-label="Play trumpet">🎺<span>TRUMPET</span></button>
+          <button class="sing-instrument piano" onclick="singInstrument('piano')" aria-label="Play piano">🎹<span>PIANO</span></button>
+          <button class="sing-instrument guitar" onclick="singInstrument('guitar')" aria-label="Play guitar">🎸<span>GUITAR</span></button>
+          <button class="sing-instrument violin" onclick="singInstrument('violin')" aria-label="Play violin">🎻<span>VIOLIN</span></button>
+          <button class="sing-instrument flute" onclick="singInstrument('flute')" aria-label="Play flute">🪈<span>FLUTE</span></button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Active Tab 14: Whole-class music games -->
+    <div id="view-musicgames" class="tab-view">
+      <section class="music-games-stage" aria-labelledby="music-games-title">
+        <div class="music-games-heading"><span>🎮 MUSIC GAMES</span><span class="music-games-score" id="music-games-score">READY!</span></div>
+        <h2 id="music-games-title">Freeze Dance</h2>
+        <p class="music-games-instruction" id="music-games-instruction">Press START, dance to the beat, then freeze when the music stops!</p>
+        <div class="music-games-hero" id="music-games-hero" aria-live="polite">💃 🕺</div>
+        <div class="music-games-beats" id="music-games-beats" aria-label="Music beat lights"></div>
+        <div class="music-games-choices" id="music-games-choices"></div>
+      </section>
+    </div>
+
+    <div id="view-beats" class="tab-view">
+      <section class="beats-stage" aria-labelledby="beats-title">
+        <div class="beats-kicker">MAKE A BAND BEAT</div>
+        <h2 id="beats-title">Beat Builder</h2>
+        <p id="beats-prompt">Tap a sound, then tap a beat. Make your own four-beat loop!</p>
+        <div class="beats-grid" id="beats-grid" aria-label="Four beat pattern"></div>
+        <div class="beats-instruments" id="beats-instruments" aria-label="Choose a sound"></div>
+      </section>
+    </div>
+
+    <div id="view-actions" class="tab-view">
+      <section class="actions-stage" aria-labelledby="actions-title">
+        <div class="actions-kicker">MOVE, SING, PLAY!</div>
+        <h2 id="actions-title">Action Dice</h2>
+        <p id="actions-prompt">Tap ROLL to get the next whole-class challenge.</p>
+        <div class="actions-card" id="actions-card" aria-live="polite">🎲</div>
+        <p class="actions-detail" id="actions-detail">Ready to play?</p>
+      </section>
+    </div>
+
+    <!-- Active Tab: Sing & Watch (local video sing-along) -->
+    <div id="view-videoband" class="tab-view">
+      <section class="video-band-stage" aria-labelledby="video-band-title">
+        <div class="video-band-topline">
+          <span class="video-band-kicker">SING & WATCH</span>
+          <span class="video-band-source" id="video-band-source">Pick a song below</span>
+        </div>
+        <h2 id="video-band-title">🎬 Sing & Watch</h2>
+
+        <div class="video-cat-strip" id="video-cat-strip" aria-label="Song categories"></div>
+
+        <div class="video-band-screen" id="video-band-screen">
+          <div class="video-band-placeholder" id="video-band-placeholder">
+            <div class="video-band-placeholder-emoji">🎤🎶</div>
+            <p>Pick a song from the grid below.</p>
+            <button class="video-band-fallback-btn" onclick="switchTab('sing')">🎵 Open Offline Sing & Play</button>
+          </div>
+          <div class="video-band-player" id="video-band-player" hidden>
+            <video id="video-band-video" controls playsinline preload="metadata" aria-label="Local song video"></video>
+            <iframe id="video-band-youtube" title="Song video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
+          </div>
+        </div>
+
+        <div class="video-song-grid" id="video-song-grid" aria-label="Song selection"></div>
+
+        <div class="video-band-fallback" id="video-band-fallback" hidden>
+          <button class="video-band-fallback-btn" onclick="switchTab('sing')">🎵 Offline Sing & Play</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- RACE WIN OVERLAY -->
+    <div class="overlay compact" id="overlay-race-win">
+      <div class="overlay-graphic" id="race-win-graphic"></div>
+      <h2 id="race-win-title">TEAM SOLVES THE MAZE!</h2>
+      <p id="race-win-desc">Scores update here.</p>
+      <button class="touch-btn btn-green" id="race-win-button">NEXT MAZE →</button>
+    </div>
+
+    <!-- ROTATION UP OVERLAY -->
+    <div class="overlay compact" id="overlay-rotation-up">
+      <div style="font-size:7rem;margin-bottom:15px;">⏰</div>
+      <h2 id="rotation-up-title">TIME! NEW CHALLENGERS!</h2>
+      <p id="rotation-up-desc">New students from each team come up.</p>
+      <button class="touch-btn btn-green" onclick="dismissRotationOverlay()">GO NOW</button>
+    </div>
+
+    <!-- BUG SCREEN OVERLAY -->
+    <div class="overlay compact" id="overlay-bug">
+      <div class="overlay-graphic" id="bug-overlay-graphic"></div>
+      <h2 id="bug-title">BUG FOUND! 🐞</h2>
+      <p id="bug-overlay-desc">Class wiggles antennas to debug!</p>
+      <button class="touch-btn btn-orange" onclick="dismissOverlay('overlay-bug')">KEEP GOING</button>
+    </div>
+
+  </div>
+
+  <!-- ===================================
+       CONTROL STRIP (BOTTOM 20vh)
+       =================================== -->
+  <div class="control-area">
+
+    <img class="school-logo-pill" src="eh_final_logo.png" alt="EtonHouse International School Suzhou">
+    <button class="fullscreen-btn" id="btn-fullscreen" onclick="toggleFullscreen()">⛶ FULL SCREEN</button>
+
+    <!-- Context Control Contents per active view -->
+    <div class="control-content race-control-row archived" id="control-robot" style="display:none">
+      <div class="team-control-panel team1">
+        <div class="team-panel-header">🔵 TEAM 1</div>
+        <div class="team-command-row">
+          <button class="touch-btn btn-team1 team1-command" onclick="addCommand(1, 'straight')"><span>⬆</span><span>FORWARD</span></button>
+          <button class="touch-btn btn-team1 team1-command" onclick="addCommand(1, 'left')"><span>↰</span><span>LEFT</span></button>
+          <button class="touch-btn btn-team1 team1-command" onclick="addCommand(1, 'right')"><span>↱</span><span>RIGHT</span></button>
+        </div>
+        <div class="code-queue team-queue" id="queue-team1"></div>
+        <div class="team-action-row">
+          <button class="touch-btn btn-green" id="btn-run-team1" onclick="runTeam(1)"><span>▶</span><span>RUN</span></button>
+          <button class="touch-btn btn-orange" id="btn-reset-team1" onclick="resetTeam(1)"><span>↺</span><span>RESET</span></button>
+        </div>
+      </div>
+
+      <div class="race-center-controls">
+        <div class="race-center-timer">
+          <strong id="center-timer">60</strong>
+          <span id="center-rotation">Rotation 1</span>
+        </div>
+        <button class="touch-btn btn-orange" id="btn-skip-rotation" onclick="rotateChallengers()"><span>🔄</span><span>SKIP TO NEXT</span></button>
+        <button class="touch-btn btn-purple" id="btn-maze-toggle" onclick="toggleMaze()"><span>🗺️</span><span id="maze-name-label">MAZE 1</span></button>
+      </div>
+
+      <div class="team-control-panel team2">
+        <div class="team-panel-header">🔴 TEAM 2</div>
+        <div class="team-command-row">
+          <button class="touch-btn btn-team2 team2-command" onclick="addCommand(2, 'straight')"><span>⬆</span><span>FORWARD</span></button>
+          <button class="touch-btn btn-team2 team2-command" onclick="addCommand(2, 'left')"><span>↰</span><span>LEFT</span></button>
+          <button class="touch-btn btn-team2 team2-command" onclick="addCommand(2, 'right')"><span>↱</span><span>RIGHT</span></button>
+        </div>
+        <div class="code-queue team-queue" id="queue-team2"></div>
+        <div class="team-action-row">
+          <button class="touch-btn btn-green" id="btn-run-team2" onclick="runTeam(2)"><span>▶</span><span>RUN</span></button>
+          <button class="touch-btn btn-orange" id="btn-reset-team2" onclick="resetTeam(2)"><span>↺</span><span>RESET</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-content animal-control-row" id="control-animals" style="display:none">
+      <button class="touch-btn btn-green" onclick="tapAnimal('dog')" style="background:#2ecc71">
+        <span style="font-size:2rem">🐶</span><span>Team Dog</span>
+      </button>
+      <button class="touch-btn btn-orange" onclick="tapAnimal('cat')" style="background:#e67e22">
+        <span style="font-size:2rem">🐱</span><span>Team Cat</span>
+      </button>
+      <button class="touch-btn btn-blue" onclick="tapAnimal('frog')" style="background:#1abc9c">
+        <span style="font-size:2rem">🐸</span><span>Team Frog</span>
+      </button>
+      <button class="touch-btn btn-purple" onclick="tapAnimal('bird')" style="background:#3498db">
+        <span style="font-size:2rem">🐦</span><span>Team Bird</span>
+      </button>
+      <button class="touch-btn btn-red" onclick="tapAnimal('monkey')" style="background:#a04000">
+        <span style="font-size:2rem">🐵</span><span>Team Monkey</span>
+      </button>
+      <button class="touch-btn btn-blue" onclick="tapAnimal('cow')" style="background:#9b59b6">
+        <span style="font-size:2rem">🐮</span><span>Team Cow</span>
+      </button>
+      <button class="touch-btn" onclick="tapAnimal('sheep')" style="background:#d6dde5;color:#172334"><span style="font-size:2rem">🐑</span><span>Sheep</span></button>
+      <button class="touch-btn btn-orange" onclick="tapAnimal('lion')" style="background:#d88924"><span style="font-size:2rem">🦁</span><span>Lion</span></button>
+      <button class="touch-btn" onclick="tapAnimal('elephant')" style="background:#718096"><span style="font-size:2rem">🐘</span><span>Elephant</span></button>
+      <button class="touch-btn" onclick="tapAnimal('duck')" style="background:#e9c53f;color:#172334"><span style="font-size:2rem">🦆</span><span>Duck</span></button>
+    </div>
+
+    <div class="control-content race-control-row" id="control-train" style="display:none">
+      <div class="team-control-panel team1">
+        <div class="team-panel-header">🔵 TEAM 1</div>
+        <div class="team-command-row">
+          <button class="touch-btn" onclick="tapPatternColor(1,'red')" style="background:#e74c3c;min-width:55px;"><span style="font-size:1.5rem">🔴</span></button>
+          <button class="touch-btn" onclick="tapPatternColor(1,'blue')" style="background:#3498db;min-width:55px;"><span style="font-size:1.5rem">🔵</span></button>
+          <button class="touch-btn" onclick="tapPatternColor(1,'yellow')" style="background:#f1c40f;color:#7f0000;min-width:55px;"><span style="font-size:1.5rem">🟡</span></button>
+          <button class="touch-btn" onclick="tapPatternColor(1,'green')" style="background:#2ecc71;min-width:55px;"><span style="font-size:1.5rem">🟢</span></button>
+        </div>
+      </div>
+      <div class="race-center-controls">
+        <div style="text-align:center;margin-bottom:4px;">
+          <span style="font-size:1.8rem;font-weight:1000;" id="pattern-timer-display">60</span><span style="font-size:0.8rem;color:#7f8c8d;">s</span>
+        </div>
+        <div style="background:#fff;border-radius:14px;padding:6px;text-align:center;font-weight:900;border:4px solid #9b59b6;">
+          <span id="pattern-score-1" style="color:#3498db;font-size:1.1rem;">0</span>
+          <span style="margin:0 4px;">—</span>
+          <span id="pattern-score-2" style="color:#e74c3c;font-size:1.1rem;">0</span>
+        </div>
+        <button class="touch-btn btn-purple" onclick="newPatternRaceRound()"><span>🎲</span><span>NEW</span></button>
+        <button class="touch-btn btn-orange" onclick="resetPatternBoards()"><span>↺</span><span>RESET</span></button>
+      </div>
+      <div class="team-control-panel team2">
+        <div class="team-panel-header">🔴 TEAM 2</div>
+        <div class="team-command-row">
+          <button class="touch-btn" onclick="tapPatternColor(2,'red')" style="background:#e74c3c;min-width:55px;"><span style="font-size:1.5rem">🔴</span></button>
+          <button class="touch-btn" onclick="tapPatternColor(2,'blue')" style="background:#3498db;min-width:55px;"><span style="font-size:1.5rem">🔵</span></button>
+          <button class="touch-btn" onclick="tapPatternColor(2,'yellow')" style="background:#f1c40f;color:#7f0000;min-width:55px;"><span style="font-size:1.5rem">🟡</span></button>
+          <button class="touch-btn" onclick="tapPatternColor(2,'green')" style="background:#2ecc71;min-width:55px;"><span style="font-size:1.5rem">🟢</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-content race-control-row" id="control-order" style="display:none">
+      <div class="team-control-panel team1">
+        <div class="team-panel-header">🔵 TEAM 1</div>
+        <div id="order-controls-1" style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;"></div>
+      </div>
+      <div class="race-center-controls">
+        <div style="background:#fff;border-radius:14px;padding:6px;text-align:center;font-weight:900;border:4px solid #f1c40f;">
+          <span id="order-score-1" style="color:#3498db;font-size:1.1rem;">0</span>
+          <span style="margin:0 4px;">—</span>
+          <span id="order-score-2" style="color:#e74c3c;font-size:1.1rem;">0</span>
+        </div>
+        <button class="touch-btn btn-blue" onclick="newOrderRaceTask()"><span>🎲</span><span>NEW</span></button>
+        <button class="touch-btn btn-orange" onclick="resetOrderBoards()"><span>↺</span><span>RESET</span></button>
+      </div>
+      <div class="team-control-panel team2">
+        <div class="team-panel-header">🔴 TEAM 2</div>
+        <div id="order-controls-2" style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+
+
+    <div class="control-content mini-control-row" id="control-colorlab" style="display:none">
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('red')" style="background:#e30413">RED</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('yellow')" style="background:#f1c40f;color:#7f0000;">YELLOW</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('blue')" style="background:#3498db">BLUE</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('white')" style="background:#fff;color:#111;border:4px solid #878786;">WHITE</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('black')" style="background:#000">BLACK</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('gray')" style="background:#878786">GRAY</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('green')" style="background:#2ecc71">GREEN</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('orange')" style="background:#e67e22">ORANGE</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('purple')" style="background:#9b59b6">PURPLE</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('pink')" style="background:#ff8fab;color:#7f0000;">PINK</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectColorLabColor('brown')" style="background:#8b4513;color:#fff;">BROWN</button>
+      <button class="touch-btn btn-green mini-choice-btn" onclick="mixColorLab()">MIX!</button>
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="clearColorLab()">CLEAR</button>
+    </div>
+
+    <div class="control-content mini-control-row" id="control-stars" style="display:none">
+      <button class="touch-btn btn-purple mini-choice-btn" onclick="addStar()">✨ ADD STAR</button>
+      <button class="touch-btn btn-blue mini-choice-btn" onclick="countStars()">🔢 COUNT STARS</button>
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="resetStars()">↺ RESET</button>
+    </div>
+
+    <div class="control-content mini-control-row archived" id="control-weather" style="display:none">
+      <button class="touch-btn mini-choice-btn" onclick="setWeather('sun')" style="background:#f1c40f;color:#7f0000;">☀️ SUNNY</button>
+      <button class="touch-btn mini-choice-btn" onclick="setWeather('cloud')" style="background:#95a5a6;">☁️ CLOUDY</button>
+      <button class="touch-btn mini-choice-btn" onclick="setWeather('rain')" style="background:#3498db;">🌧️ RAINY</button>
+      <button class="touch-btn mini-choice-btn" onclick="setWeather('snow')" style="background:#ecf0f1;color:#0984e3;border:4px solid #0984e3;">❄️ SNOWY</button>
+    </div>
+
+    <div class="control-content mini-control-row" id="control-music" style="display:none">
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="playInstrument('drum')">🥁 DRUM</button>
+      <button class="touch-btn btn-purple mini-choice-btn" onclick="playInstrument('bell')">🔔 BELL</button>
+      <button class="touch-btn btn-green mini-choice-btn" onclick="playInstrument('shaker')">🪇 SHAKER</button>
+      <button class="touch-btn btn-blue mini-choice-btn" onclick="playInstrument('trumpet')">🎺 TRUMPET</button>
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="playInstrument('piano')">🎹 PIANO</button>
+      <button class="touch-btn btn-purple mini-choice-btn" onclick="playInstrument('guitar')">🎸 GUITAR</button>
+      <button class="touch-btn btn-green mini-choice-btn" onclick="playInstrument('violin')">🎻 VIOLIN</button>
+      <button class="touch-btn btn-blue mini-choice-btn" onclick="playInstrument('flute')">🪈 FLUTE</button>
+    </div>
+
+    <div class="control-content mini-control-row archived" id="control-vehicles" style="display:none">
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="tapVehicle('train')">🚂 TRAIN</button>
+      <button class="touch-btn btn-purple mini-choice-btn" onclick="tapVehicle('car')">🚗 CAR</button>
+      <button class="touch-btn btn-green mini-choice-btn" onclick="tapVehicle('fire-truck')">🚒 SIREN</button>
+      <button class="touch-btn btn-blue mini-choice-btn" onclick="tapVehicle('helicopter')">🚁 COPTER</button>
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="tapVehicle('rocket')">🚀 ROCKET</button>
+      <button class="touch-btn btn-purple mini-choice-btn" onclick="tapVehicle('boat')">🚢 HORN</button>
+    </div>
+
+    <div class="control-content mini-control-row" id="control-balloons" style="display:none">
+      <button class="touch-btn btn-purple mini-choice-btn" onclick="addBalloon()">🎈 ADD BALLOON</button>
+      <button class="touch-btn btn-blue mini-choice-btn" onclick="popAllBalloons()">💥 POP ALL</button>
+      <button class="touch-btn btn-orange mini-choice-btn" onclick="resetBalloons()">↺ RESET</button>
+    </div>
+
+    <div class="control-content mini-control-row" id="control-piano" style="display:none">
+      <button class="touch-btn mini-choice-btn" onclick="selectPianoSong('twinkle')">⭐ Twinkle</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectPianoSong('mary')">🐑 Mary</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectPianoSong('row')">🚣 Row Boat</button>
+      <button class="touch-btn mini-choice-btn" onclick="selectPianoSong('random')">🎲 Random</button>
+      <button class="touch-btn mini-choice-btn" onclick="playPianoSong()">▶ Play</button>
+      <button class="touch-btn mini-choice-btn" onclick="stopPianoSong()">⏹ Stop</button>
+      <button class="touch-btn mini-choice-btn" onclick="resetPiano()">↺ Reset</button>
+    </div>
+
+    <div class="control-content mini-control-row" id="control-memory" style="display:none">
+      <button class="touch-btn mini-choice-btn" onclick="resetMemoryGame()">🎲 New Game</button>
+    </div>
+
+    <div class="control-content sing-control-row" id="control-sing" style="display: flex">
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('twinkle')">⭐ TWINKLE</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('row')">🚣 ROW BOAT</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('mary')">🐑 MARY</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('happy')">👏 HAPPY</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('bus')">🚌 BUS</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('farm')">🚜 FARM</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('ducks')">🦆 DUCKS</button>
+      <button class="touch-btn sing-song-btn" onclick="selectSingSong('body')">🧍 BODY SONG</button>
+      <button class="touch-btn btn-green sing-main-btn" id="sing-play-button" onclick="toggleSingAlong()">▶ START SONG</button>
+      <button class="touch-btn btn-purple sing-mode-btn" onclick="showSingGuide()">🎤 GUIDE</button>
+      <button class="touch-btn btn-red sing-mode-btn" onclick="playSingVocalVideo()">▶ VOCAL VIDEO</button>
+      <button class="touch-btn btn-blue sing-tempo-btn" onclick="cycleSingTempo()">♩ TEMPO</button>
+      <button class="touch-btn btn-orange sing-tempo-btn" onclick="stopAllSingMedia()">■ STOP</button>
+    </div>
+
+    <div class="control-content music-games-control-row" id="control-musicgames" style="display:none">
+      <button class="touch-btn music-game-mode" onclick="selectMusicGame('freeze')">🕺 FREEZE<br>DANCE</button>
+      <button class="touch-btn music-game-mode" onclick="selectMusicGame('echo')">🥁 ECHO<br>BEAT</button>
+      <button class="touch-btn music-game-mode" onclick="selectMusicGame('detective')">🕵️ SOUND<br>DETECTIVE</button>
+      <button class="touch-btn btn-green music-game-start" id="music-games-start" onclick="startMusicGame()">▶ START</button>
+      <button class="touch-btn btn-orange music-game-start" onclick="stopMusicGames()">■ STOP</button>
+    </div>
+
+    <div class="control-content beats-control-row" id="control-beats" style="display:none">
+      <button class="touch-btn btn-green" onclick="playBeatLoop()">⏯ LOOP</button>
+      <button class="touch-btn btn-blue" onclick="cycleBeatTempo()">♩ TEMPO</button>
+      <button class="touch-btn btn-orange" onclick="clearBeats()">↺ CLEAR</button>
+    </div>
+
+    <div class="control-content actions-control-row" id="control-actions" style="display:none">
+      <button class="touch-btn btn-green action-roll-btn" onclick="rollActionDice()">🎲 ROLL!</button>
+      <button class="touch-btn btn-blue" onclick="repeatActionSound()">🔊 AGAIN</button>
+    </div>
+
+    <div class="control-content video-band-control-row" id="control-videoband" style="display:none">
+      <button class="touch-btn video-band-cat-btn" onclick="selectVideoCategory('move')">🕺 Move</button>
+      <button class="touch-btn video-band-cat-btn" onclick="selectVideoCategory('nursery')">📖 Nursery</button>
+      <button class="touch-btn video-band-cat-btn" onclick="selectVideoCategory('counting')">🔢 Count & ABC</button>
+      <button class="touch-btn video-band-cat-btn" onclick="selectVideoCategory('action')">👏 Action</button>
+      <button class="touch-btn video-band-cat-btn" onclick="selectVideoCategory('calm')">🌙 Calm</button>
+      <button class="touch-btn btn-orange video-band-stop" onclick="stopVideoBand()">■ STOP</button>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- SVG Definitions gathered from EYP_Treasure_Grid_Kit.html for clean scaling -->
+<div style="display:none;">
+  <!-- EH Robot SVG Template -->
+  <g id="svg-robot">
+    <svg viewBox="0 0 520 470" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="ehBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0303a"/><stop offset="1" stop-color="#94070f"/></linearGradient>
+        <linearGradient id="ehHead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9ea"/><stop offset="1" stop-color="#f1c9cc"/></linearGradient>
+        <linearGradient id="ehDisc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4f4"/><stop offset="1" stop-color="#f6dada"/></linearGradient>
+      </defs>
+      <ellipse cx="210" cy="430" rx="120" ry="20" fill="#94070f" opacity="0.10"/>
+      <line x1="210" y1="74" x2="210" y2="36" stroke="#94070f" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="210" cy="30" r="13" fill="#94070f"/>
+      <rect x="126" y="74" width="168" height="124" rx="30" fill="url(#ehHead)" stroke="#94070f" stroke-width="7"/>
+      <rect x="150" y="104" width="120" height="60" rx="22" fill="#94070f"/>
+      <circle cx="186" cy="134" r="16" fill="#fff"/><circle cx="234" cy="134" r="16" fill="#fff"/>
+      <circle cx="189" cy="136" r="7" fill="#94070f"/><circle cx="237" cy="136" r="7" fill="#94070f"/>
+      <path d="M182 178 Q210 196 238 178" fill="none" stroke="#94070f" stroke-width="6" stroke-linecap="round"/>
+      <rect x="196" y="198" width="28" height="16" fill="#b03a42"/>
+      <rect x="142" y="214" width="136" height="128" rx="24" fill="url(#ehBody)" stroke="#6f050b" stroke-width="6"/>
+      <circle cx="210" cy="262" r="24" fill="#fbe9ea" stroke="#6f050b" stroke-width="3"/>
+      <text x="210" y="271" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="800" fill="#94070f" text-anchor="middle">EH</text>
+      <circle cx="186" cy="312" r="7" fill="#fbe9ea"/><circle cx="210" cy="312" r="7" fill="#fbe9ea"/><circle cx="234" cy="312" r="7" fill="#fbe9ea"/>
+      <g stroke="url(#ehBody)" stroke-width="18" stroke-linecap="round"><path d="M142 250 L104 286"/><path d="M278 250 L316 286"/></g>
+      <circle cx="100" cy="292" r="14" fill="#94070f"/>
+      <circle cx="320" cy="292" r="14" fill="#94070f"/>
+      <g stroke="url(#ehBody)" stroke-width="20" stroke-linecap="round"><path d="M180 342 L176 388"/><path d="M240 342 L244 388"/></g>
+      <rect x="150" y="384" width="56" height="22" rx="10" fill="#6f050b"/>
+      <rect x="214" y="384" width="56" height="22" rx="10" fill="#6f050b"/>
+      <g transform="translate(372,256)">
+        <circle cx="36" cy="0" r="94" fill="url(#ehDisc)" stroke="#94070f" stroke-width="7"/>
+        <g fill="#94070f">
+          <rect x="-20" y="-22" width="46" height="44"/>
+          <path d="M22 -48 L80 0 L22 48 Z"/>
+        </g>
+      </g>
+    </svg>
+  </g>
+
+  <g id="svg-robot-blue">
+    <svg viewBox="0 0 520 470" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="ehBodyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2980b9"/><stop offset="1" stop-color="#1a5276"/></linearGradient>
+        <linearGradient id="ehHeadB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6eaf8"/><stop offset="1" stop-color="#aed6f1"/></linearGradient>
+        <linearGradient id="ehDiscB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebf5fb"/><stop offset="1" stop-color="#d4e6f1"/></linearGradient>
+      </defs>
+      <ellipse cx="210" cy="430" rx="120" ry="20" fill="#1a5276" opacity="0.10"/>
+      <line x1="210" y1="74" x2="210" y2="36" stroke="#1a5276" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="210" cy="30" r="13" fill="#1a5276"/>
+      <rect x="126" y="74" width="168" height="124" rx="30" fill="url(#ehHeadB)" stroke="#1a5276" stroke-width="7"/>
+      <rect x="150" y="104" width="120" height="60" rx="22" fill="#1a5276"/>
+      <circle cx="186" cy="134" r="16" fill="#fff"/><circle cx="234" cy="134" r="16" fill="#fff"/>
+      <circle cx="189" cy="136" r="7" fill="#1a5276"/><circle cx="237" cy="136" r="7" fill="#1a5276"/>
+      <path d="M182 178 Q210 196 238 178" fill="none" stroke="#1a5276" stroke-width="6" stroke-linecap="round"/>
+      <rect x="196" y="198" width="28" height="16" fill="#2e86c1"/>
+      <rect x="142" y="214" width="136" height="128" rx="24" fill="url(#ehBodyB)" stroke="#0e3a5c" stroke-width="6"/>
+      <circle cx="210" cy="262" r="24" fill="#ebf5fb" stroke="#0e3a5c" stroke-width="3"/>
+      <text x="210" y="271" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="800" fill="#1a5276" text-anchor="middle">EH</text>
+      <circle cx="186" cy="312" r="7" fill="#ebf5fb"/><circle cx="210" cy="312" r="7" fill="#ebf5fb"/><circle cx="234" cy="312" r="7" fill="#ebf5fb"/>
+      <g stroke="url(#ehBodyB)" stroke-width="18" stroke-linecap="round"><path d="M142 250 L104 286"/><path d="M278 250 L316 286"/></g>
+      <circle cx="100" cy="292" r="14" fill="#1a5276"/>
+      <circle cx="320" cy="292" r="14" fill="#1a5276"/>
+      <g stroke="url(#ehBodyB)" stroke-width="20" stroke-linecap="round"><path d="M180 342 L176 388"/><path d="M240 342 L244 388"/></g>
+      <rect x="150" y="384" width="56" height="22" rx="10" fill="#0e3a5c"/>
+      <rect x="214" y="384" width="56" height="22" rx="10" fill="#0e3a5c"/>
+      <g transform="translate(372,256)">
+        <circle cx="36" cy="0" r="94" fill="url(#ehDiscB)" stroke="#1a5276" stroke-width="7"/>
+        <g fill="#1a5276"><rect x="-20" y="-22" width="46" height="44"/><path d="M22 -48 L80 0 L22 48 Z"/></g>
+      </g>
+    </svg>
+  </g>
+
+  <!-- Treasure Chest SVG Template -->
+  <g id="svg-chest">
+    <svg viewBox="0 0 520 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9651f"/><stop offset="1" stop-color="#7a4514"/></linearGradient>
+        <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9742a"/><stop offset="1" stop-color="#8a5018"/></linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset="1" stop-color="#e8a417"/></linearGradient>
+        <radialGradient id="coin" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#fff2b0"/><stop offset="0.6" stop-color="#ffcf3e"/><stop offset="1" stop-color="#d9920f"/></radialGradient>
+      </defs>
+      <g fill="#ffe98a">
+        <path d="M70 60 l8 22 22 8 -22 8 -8 22 -8-22 -22-8 22-8 z"/>
+        <path d="M450 50 l6 16 16 6 -16 6 -6 16 -6-16 -16-6 16-6 z"/>
+        <path d="M480 150 l5 13 13 5 -13 5 -5 13 -5-13 -13-5 13-5 z"/>
+      </g>
+      <path d="M110 214 L110 150 Q260 70 410 150 L410 214 Q260 150 110 214 Z" fill="#6e3f12" stroke="#5e3410" stroke-width="5"/>
+      <path d="M110 150 Q260 70 410 150 Q410 120 380 96 Q260 26 140 96 Q110 120 110 150 Z" fill="url(#lid)" stroke="#5e3410" stroke-width="5"/>
+      <path d="M110 150 Q260 70 410 150" fill="none" stroke="#ffd95e" stroke-width="7"/>
+      <path d="M232 78 Q260 70 288 78 L286 120 Q260 113 234 120 Z" fill="url(#gold)" stroke="#b9820c" stroke-width="2" opacity="0.95"/>
+      <g stroke="#b9820c" stroke-width="2">
+        <circle cx="180" cy="180" r="26" fill="url(#coin)"/>
+        <circle cx="240" cy="168" r="30" fill="url(#coin)"/>
+        <circle cx="300" cy="178" r="26" fill="url(#coin)"/>
+        <circle cx="340" cy="196" r="22" fill="url(#coin)"/>
+        <circle cx="150" cy="205" r="20" fill="url(#coin)"/>
+      </g>
+      <path d="M210 150 l16 0 8 14 -16 16 -16 -16 8 -14 z" fill="#e0457a" stroke="#a52456" stroke-width="2"/>
+      <path d="M285 150 l14 0 7 12 -14 14 -14 -14 7 -12 z" fill="#3aa0e0" stroke="#1f6fa8" stroke-width="2"/>
+      <path d="M255 196 l12 0 6 10 -12 12 -12 -12 6 -10 z" fill="#43c06a" stroke="#258544" stroke-width="2"/>
+      <rect x="95" y="200" width="330" height="170" rx="16" fill="url(#wood)" stroke="#5e3410" stroke-width="6"/>
+      <rect x="95" y="262" width="330" height="34" fill="url(#gold)" stroke="#b9820c" stroke-width="3"/>
+      <rect x="150" y="200" width="22" height="170" fill="url(#gold)" opacity="0.85" stroke="#b9820c" stroke-width="2"/>
+      <rect x="348" y="200" width="22" height="170" fill="url(#gold)" opacity="0.85" stroke="#b9820c" stroke-width="2"/>
+      <rect x="238" y="258" width="44" height="44" rx="6" fill="url(#gold)" stroke="#9a6c08" stroke-width="3"/>
+      <circle cx="260" cy="278" r="7" fill="#7a4514"/>
+      <rect x="256" y="278" width="8" height="14" fill="#7a4514"/>
+      <g stroke="#b9820c" stroke-width="2">
+        <circle cx="120" cy="380" r="16" fill="url(#coin)"/>
+        <circle cx="160" cy="392" r="14" fill="url(#coin)"/>
+        <circle cx="395" cy="384" r="16" fill="url(#coin)"/>
+        <circle cx="360" cy="394" r="13" fill="url(#coin)"/>
+      </g>
+    </svg>
+  </g>
+
+  <!-- Ladybug SVG Template -->
+  <g id="svg-ladybug">
+    <svg viewBox="0 0 520 460" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="lbody" cx="0.4" cy="0.32" r="0.85"><stop offset="0" stop-color="#ff6b6b"/><stop offset="0.7" stop-color="#e74c3c"/><stop offset="1" stop-color="#b73225"/></radialGradient>
+        <radialGradient id="lhead" cx="0.4" cy="0.35" r="0.9"><stop offset="0" stop-color="#5b6470"/><stop offset="1" stop-color="#2c3640"/></radialGradient>
+      </defs>
+      <g fill="#ffd24d">
+        <path d="M60 120 l7 18 18 7 -18 7 -7 18 -7-18 -18-7 18-7 z"/>
+        <path d="M455 110 l6 15 15 6 -15 6 -6 15 -6-15 -15-6 15-6 z"/>
+      </g>
+      <g stroke="#2c3640" stroke-width="11" stroke-linecap="round">
+        <path d="M150 250 L95 225"/><path d="M150 300 L88 300"/><path d="M152 350 L98 378"/>
+        <path d="M370 250 L425 225"/><path d="M370 300 L432 300"/><path d="M368 350 L422 378"/>
+      </g>
+      <g stroke="#2c3640" stroke-width="9" stroke-linecap="round" fill="#2c3640">
+        <path d="M222 120 Q200 70 175 60" fill="none"/><circle cx="172" cy="56" r="13"/>
+        <path d="M298 120 Q320 70 345 60" fill="none"/><circle cx="348" cy="56" r="13"/>
+      </g>
+      <ellipse cx="260" cy="300" rx="120" ry="110" fill="url(#lbody)" stroke="#8f2418" stroke-width="6"/>
+      <path d="M260 200 L260 405" stroke="#8f2418" stroke-width="6"/>
+      <g fill="#3a2018">
+        <circle cx="205" cy="270" r="22"/><circle cx="315" cy="270" r="22"/>
+        <circle cx="195" cy="340" r="18"/><circle cx="325" cy="340" r="18"/>
+      </g>
+      <ellipse cx="215" cy="240" rx="34" ry="20" fill="#ffffff" opacity="0.25"/>
+      <circle cx="260" cy="180" r="62" fill="url(#lhead)" stroke="#1c242c" stroke-width="5"/>
+      <circle cx="236" cy="172" r="20" fill="#ffffff"/><circle cx="284" cy="172" r="20" fill="#ffffff"/>
+      <circle cx="240" cy="176" r="10" fill="#1c242c"/><circle cx="288" cy="176" r="10" fill="#1c242c"/>
+      <circle cx="244" cy="172" r="3.5" fill="#ffffff"/><circle cx="292" cy="172" r="3.5" fill="#ffffff"/>
+      <path d="M232 205 Q260 230 288 205" fill="none" stroke="#1c242c" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="214" cy="198" r="11" fill="#ff8a8a" opacity="0.7"/><circle cx="306" cy="198" r="11" fill="#ff8a8a" opacity="0.7"/>
+    </svg>
+  </g>
+
+  <!-- Caterpillar SVG Template -->
+  <g id="svg-caterpillar">
+    <svg viewBox="0 0 520 460" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="cseg" cx="0.4" cy="0.3" r="0.9"><stop offset="0" stop-color="#9be15d"/><stop offset="1" stop-color="#54a821"/></radialGradient></defs>
+      <g fill="#ffd24d"><path d="M70 110 l6 15 15 6 -15 6 -6 15 -6-15 -15-6 15-6 z"/><path d="M450 130 l6 15 15 6 -15 6 -6 15 -6-15 -15-6 15-6 z"/></g>
+      <g stroke="#3c7a16" stroke-width="9" stroke-linecap="round"><path d="M150 360 L140 395"/><path d="M215 372 L210 405"/><path d="M285 372 L290 405"/><path d="M350 360 L360 395"/></g>
+      <g stroke="#3c7a16" stroke-width="5">
+        <circle cx="150" cy="320" r="46" fill="url(#cseg)"/>
+        <circle cx="215" cy="305" r="50" fill="url(#cseg)"/>
+        <circle cx="285" cy="305" r="50" fill="url(#cseg)"/>
+        <circle cx="350" cy="320" r="46" fill="url(#cseg)"/>
+      </g>
+      <circle cx="360" cy="210" r="70" fill="url(#cseg)" stroke="#3c7a16" stroke-width="6"/>
+      <g stroke="#3c7a16" stroke-width="8" stroke-linecap="round" fill="#e74c3c"><path d="M345 150 Q335 105 320 92" fill="none"/><circle cx="318" cy="88" r="11"/><path d="M392 150 Q402 105 418 95" fill="none"/><circle cx="420" cy="92" r="11"/></g>
+      <circle cx="342" cy="205" r="17" fill="#fff"/><circle cx="382" cy="205" r="17" fill="#fff"/>
+      <circle cx="345" cy="208" r="8" fill="#1c242c"/><circle cx="385" cy="208" r="8" fill="#1c242c"/>
+      <path d="M340 238 Q362 258 384 238" fill="none" stroke="#1c242c" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="326" cy="230" r="10" fill="#ff8a8a" opacity="0.7"/><circle cx="398" cy="230" r="10" fill="#ff8a8a" opacity="0.7"/>
+    </svg>
+  </g>
+
+  <!-- Spider SVG Template -->
+  <g id="svg-spider">
+    <svg viewBox="0 0 520 460" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="sbody" cx="0.4" cy="0.32" r="0.85"><stop offset="0" stop-color="#6b5b8a"/><stop offset="1" stop-color="#3a2d55"/></radialGradient></defs>
+      <line x1="260" y1="0" x2="260" y2="120" stroke="#9aa0aa" stroke-width="4"/>
+      <g fill="#ffd24d"><path d="M70 150 l6 15 15 6 -15 6 -6 15 -6-15 -15-6 15-6 z"/><path d="M448 150 l6 15 15 6 -15 6 -6 15 -6-15 -15-6 15-6 z"/></g>
+      <g stroke="#2c2440" stroke-width="11" stroke-linecap="round" fill="none">
+        <path d="M180 270 Q120 250 95 285 Q85 300 70 300"/>
+        <path d="M175 300 Q110 300 88 330 Q80 345 64 350"/>
+        <path d="M178 330 Q120 350 100 385 Q94 400 80 408"/>
+        <path d="M195 355 Q160 395 150 420"/>
+        <path d="M340 270 Q400 250 425 285 Q435 300 450 300"/>
+        <path d="M345 300 Q410 300 432 330 Q440 345 456 350"/>
+        <path d="M342 330 Q400 350 420 385 Q426 400 440 408"/>
+        <path d="M325 355 Q360 395 370 420"/>
+      </g>
+      <ellipse cx="260" cy="320" rx="95" ry="85" fill="url(#sbody)" stroke="#241a38" stroke-width="6"/>
+      <circle cx="260" cy="215" r="68" fill="url(#sbody)" stroke="#241a38" stroke-width="6"/>
+      <circle cx="232" cy="200" r="17" fill="#fff"/><circle cx="288" cy="200" r="17" fill="#fff"/>
+      <circle cx="246" cy="232" r="9" fill="#fff"/><circle cx="274" cy="232" r="9" fill="#fff"/>
+      <circle cx="234" cy="204" r="8" fill="#1c242c"/><circle cx="290" cy="204" r="8" fill="#1c242c"/>
+      <circle cx="247" cy="234" r="4" fill="#1c242c"/><circle cx="273" cy="234" r="4" fill="#1c242c"/>
+      <path d="M242 252 Q260 266 278 252" fill="none" stroke="#1c242c" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+  </g>
+</div>
+
+<script src="https://unpkg.com/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
+<script src="app.js?v=14"></script>
+<script src="mini-games.js?v=13"></script>
+<script src="music-time.js?v=6"></script>
+<script src="music-games.js?v=3"></script>
+<script src="new-activities.js?v=2"></script>
+<script src="video-band.js?v=3"></script>
+</body>
+</html>
